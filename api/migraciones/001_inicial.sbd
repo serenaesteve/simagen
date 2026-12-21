@@ -1,0 +1,70 @@
+-- =====================================================================
+--  Migración 001 · simagen: cuentas, imágenes y el uso de cada día
+-- =====================================================================
+--  Cada cuenta tiene su clave de datos (AES-256-GCM) y un par de claves
+--  X25519. La cola genera las imágenes sin la sesión de nadie: por eso
+--  cada imagen, su descripción y sus ajustes se sellan con la clave
+--  pública de la cuenta, y solo la cuenta (con su clave privada, guardada
+--  envuelta con la clave de datos) los puede abrir. Los archivos van en
+--  disco, sellados igual.
+--  En claro queda solo lo que hace falta para ordenar, filtrar y contar.
+--  Las horas van en Europe/Madrid; las pone el servidor como parámetro.
+-- =====================================================================
+
+crear tabla ajustes {
+  clave  texto clave
+  valor  texto obligatorio
+}
+
+crear tabla usuarios {
+  id               entero clave
+  correo           texto(120) unico obligatorio
+  nombre           texto(80) obligatorio comprobar longitud(nombre) >= 1
+  hash_contrasena  texto obligatorio
+  clave_contrasena texto obligatorio        -- clave de datos envuelta con la contraseña
+  clave_rescate    texto obligatorio        -- clave de datos envuelta con la clave de recuperación
+  clave_publica    texto obligatorio        -- X25519, para sellar lo que genera la cola
+  clave_privada    texto obligatorio        -- X25519, cifrada con la clave de datos
+  creado_en        fechahora
+  ultimo_acceso    fechahora
+}
+
+-- Se guarda la huella del token, nunca el token; «clave» es la clave de datos
+-- envuelta con el token, para poder leer la cuenta mientras dure la sesión.
+crear tabla sesiones {
+  token_hash  texto clave
+  usuario_id  entero obligatorio -> usuarios(id) al borrar cascada
+  clave       texto obligatorio
+  expira_en   fechahora obligatorio
+}
+indexar sesiones (usuario_id)
+
+-- Una imagen terminada.
+--   modo: texto (de una descripción) · imagen (de otra imagen) ·
+--         retoque (una zona repintada) · ampliada (×4)
+--   origen_id: la imagen de la que sale (variación, retoque o ampliación)
+crear tabla imagenes {
+  id          entero clave
+  usuario_id  entero obligatorio -> usuarios(id) al borrar cascada
+  modo        texto(10) obligatorio comprobar modo en ["texto", "imagen", "retoque", "ampliada"]
+  modelo      texto(40) obligatorio
+  ancho       entero obligatorio
+  alto        entero obligatorio
+  segundos    decimal
+  origen_id   entero
+  favorita    logico = falso
+  datos       texto obligatorio             -- sellado: la descripción, la versión en inglés y los ajustes
+  creado_en   fechahora
+}
+indexar imagenes (usuario_id)
+
+-- Cuántos encargos ha hecho cada cuenta cada día (también los rechazados):
+-- es lo que pone el límite diario, que comparte la misma CPU.
+crear tabla uso {
+  usuario_id  entero obligatorio -> usuarios(id) al borrar cascada
+  dia         fecha obligatorio
+  encargos    entero = 0
+  rechazados  entero = 0
+  unico (usuario_id, dia)
+}
+

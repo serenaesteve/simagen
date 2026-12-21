@@ -1,0 +1,25 @@
+[Unit]
+Description=simagen: generador de imágenes con modelos locales (stable-diffusion.cpp) y SBD embebido en /srv/simagen/datos
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=simagen
+WorkingDirectory=/srv/simagen/app
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SIMAGEN_HILOS=6 SIMAGEN_SD=/srv/simagen/app/motor/bin/sd-cli
+ExecStart=/usr/bin/python3 /srv/simagen/app/servidor.py --host 127.0.0.1 --puerto 8116 --datos /srv/simagen/datos --modelos /srv/simagen/modelos --publico
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/simagen/datos
+PrivateTmp=true
+UMask=0077
+# SDXL-Turbo necesita ~4 GB mientras genera (sd-cli va en el mismo grupo); una imagen cada vez
+MemoryMax=5500M
+CPUQuota=600%
+
+[Install]
+WantedBy=multi-user.target

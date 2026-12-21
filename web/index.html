@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>simagen</title>
+<meta name="description" content="Genera imágenes a partir de una descripción con modelos que funcionan en el propio servidor.">
+<meta name="theme-color" content="#f3f2ef">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:title" content="simagen · imágenes con modelos locales">
+<meta property="og:description" content="Describe una imagen en español y mírala revelarse paso a paso. Todo se genera en el propio servidor.">
+<meta property="og:image" content="/og.png">
+<link rel="preload" href="/fuentes/DMSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/simagen.css?v=1">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<noscript><p class="sin-js">simagen necesita JavaScript.</p></noscript>
+
+<!-- ===== Acceso ===== -->
+<main id="acceso" class="acceso" hidden>
+  <section class="acceso-texto">
+    <a class="marca marca-grande" href="/"><img src="/favicon.svg" alt="" width="40" height="40"><span>simagen</span></a>
+    <h1>Describe una imagen y mírala revelarse.</h1>
+    <p>Escribe lo que quieres ver, en español. Un modelo de lenguaje lo pasa al inglés que entienden los modelos de imagen y, en unos segundos, la imagen aparece en el lienzo paso a paso, como una foto en la cubeta.</p>
+    <ul class="acceso-lista">
+      <li><b>Crear</b> desde una descripción, con diez estilos y cinco formatos.</li>
+      <li><b>Transformar</b> una foto o un boceto tuyo.</li>
+      <li><b>Retocar</b> solo la zona que pintes.</li>
+      <li><b>Ampliar ×4</b> cualquier imagen de tu galería.</li>
+    </ul>
+    <p class="acceso-nota">Los modelos (SD-Turbo y SDXL-Turbo, con stable-diffusion.cpp) funcionan en este servidor: lo que escribes no sale de aquí. Tus imágenes se guardan selladas con la clave de tu cuenta.</p>
+  </section>
+  <section class="acceso-caja">
+    <div class="pestanas" role="tablist">
+      <button role="tab" data-acceso="entrar" aria-selected="true">Entrar</button>
+      <button role="tab" data-acceso="registro" aria-selected="false">Crear cuenta</button>
+    </div>
+    <form id="f-entrar" class="formulario" data-forma="entrar">
+      <label>Correo<input name="correo" type="email" autocomplete="username" required></label>
+      <label>Contraseña<input name="contrasena" type="password" autocomplete="current-password" required></label>
+      <p class="error" data-error></p>
+      <button class="boton boton-principal" type="submit">Entrar</button>
+      <button class="enlace" type="button" data-acceso="recuperar">He olvidado la contraseña</button>
+    </form>
+    <form id="f-registro" class="formulario" data-forma="registro" hidden>
+      <label>Cómo te llamas<input name="nombre" autocomplete="name" maxlength="80" required></label>
+      <label>Correo<input name="correo" type="email" autocomplete="email" required></label>
+      <label>Contraseña<input name="contrasena" type="password" autocomplete="new-password" minlength="8" required>
+        <small>8 caracteres como mínimo.</small></label>
+      <label class="casilla"><input name="normas" type="checkbox" required><span>Acepto las <a href="/normas.html" target="_blank">normas de uso</a>: nada de desnudos, contenido sexual, violencia explícita ni fotos de otras personas sin su permiso.</span></label>
+      <p class="error" data-error></p>
+      <button class="boton boton-principal" type="submit">Crear cuenta</button>
+    </form>
+    <form id="f-recuperar" class="formulario" data-forma="recuperar" hidden>
+      <p class="ayuda">Con la clave de recuperación que te dimos al crear la cuenta puedes poner una contraseña nueva.</p>
+      <label>Correo<input name="correo" type="email" autocomplete="username" required></label>
+      <label>Clave de recuperación<input name="rescate" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required></label>
+      <label>Contraseña nueva<input name="nueva" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="error" data-error></p>
+      <button class="boton boton-principal" type="submit">Cambiar y entrar</button>
+      <button class="enlace" type="button" data-acceso="entrar">Volver</button>
+    </form>
+  </section>
+</main>
+
+<!-- ===== Aplicación ===== -->
+<div id="app" class="app" hidden>
+  <header class="cabecera">
+    <a class="marca" href="/" data-ir="/"><img src="/favicon.svg" alt="" width="28" height="28"><span>simagen</span></a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="/" data-ir="/" data-vista="crear">Crear</a>
+      <a href="/galeria" data-ir="/galeria" data-vista="galeria">Galería</a>
+    </nav>
+    <div class="cabecera-der">
+      <div class="contador" id="contador" title="Imágenes de hoy">
+        <span class="contador-num mono"><b id="uso-hoy">0</b>/<span id="uso-limite">60</span></span>
+        <span class="contador-barra"><i id="uso-barra"></i></span>
+        <span class="contador-txt">hoy</span>
+      </div>
+      <a class="avatar" href="/cuenta" data-ir="/cuenta" data-vista="cuenta" id="avatar" title="Tu cuenta">·</a>
+    </div>
+  </header>
+
+  <!-- Crear -->
+  <main class="vista vista-crear" data-vista="crear">
+    <form class="encargo" id="encargo" autocomplete="off">
+      <div class="modos" role="radiogroup" aria-label="Qué quieres hacer">
+        <label><input type="radio" name="modo" value="texto" checked><span>Crear</span></label>
+        <label><input type="radio" name="modo" value="imagen"><span>Transformar</span></label>
+        <label><input type="radio" name="modo" value="retoque"><span>Retocar</span></label>
+      </div>
+
+      <div class="partida" id="partida" hidden>
+        <div class="partida-vista" id="partida-vista">
+          <img id="partida-img" alt="">
+          <button type="button" class="partida-quitar" id="partida-quitar" title="Quitar la imagen" aria-label="Quitar la imagen">×</button>
+        </div>
+        <div class="partida-vacia" id="partida-vacia">
+          <label class="soltar" id="soltar">
+            <input type="file" id="subir" accept="image/png,image/jpeg,image/webp">
+            <span><b>Sube una imagen</b> o suéltala aquí</span>
+            <small>PNG, JPG o WebP, hasta 8 MB</small>
+          </label>
+          <button type="button" class="boton boton-suave" id="de-galeria">Elegir de mi galería</button>
+        </div>
+        <p class="ayuda" id="ayuda-retoque" hidden>Pinta en el lienzo la zona que quieres cambiar y describe qué debe aparecer en ella.</p>
+      </div>
+
+      <label class="campo-desc">
+        <span class="etiqueta" id="etq-desc">Qué quieres ver</span>
+        <textarea name="descripcion" id="descripcion" rows="4" maxlength="500" placeholder="Un faro blanco en un acantilado al atardecer, con gaviotas y el mar en calma"></textarea>
+        <span class="desc-pie">
+          <button type="button" class="boton boton-suave boton-mini" id="mejorar" title="El modelo de lenguaje la amplía con luz, composición y ambiente">✦ Mejorar descripción</button>
+          <span class="mono cuenta-letras" id="letras">0/500</span>
+        </span>
+      </label>
+
+      <fieldset class="campo">
+        <legend class="etiqueta">Estilo</legend>
+        <div class="estilos" id="estilos"></div>
+      </fieldset>
+
+      <fieldset class="campo" id="campo-formato">
+        <legend class="etiqueta">Formato</legend>
+        <div class="formatos" id="formatos"></div>
+      </fieldset>
+
+      <fieldset class="campo" id="campo-fuerza" hidden>
+        <legend class="etiqueta">Cuánto cambia <span class="mono valor" id="fuerza-valor">50 %</span></legend>
+        <input type="range" name="fuerza" id="fuerza" min="0.2" max="0.95" step="0.05" value="0.5">
+        <span class="rango-pie"><span>Se parece mucho</span><span>Casi nueva</span></span>
+      </fieldset>
+
+      <div class="fila-campos">
+        <label class="campo" id="campo-modelo">
+          <span class="etiqueta">Modelo</span>
+          <select name="modelo" id="modelo"></select>
+          <span class="ayuda-modelo" id="ayuda-modelo"></span>
+        </label>
+        <label class="campo campo-cantidad">
+          <span class="etiqueta">Cuántas</span>
+          <select name="cantidad" id="cantidad"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </label>
+      </div>
+
+      <details class="avanzado">
+        <summary>Ajustes finos</summary>
+        <div class="fila-campos">
+          <label class="campo"><span class="etiqueta">Pasos <span class="mono valor" id="pasos-valor">4</span></span>
+            <input type="range" name="pasos" id="pasos" min="1" max="6" step="1" value="4"></label>
+          <label class="campo"><span class="etiqueta">Semilla</span>
+            <input name="semilla" id="semilla" class="mono" inputmode="numeric" placeholder="al azar"></label>
+        </div>
+        <span class="etiqueta">Acabado</span>
+        <div class="segmentos" role="radiogroup" aria-label="Acabado">
+          <label title="Decodificador pequeño (TAESD): casi igual y mucho más rápido"><input type="radio" name="acabado" value="rapido" checked><span>Rápido</span></label>
+          <label title="Decodificador completo (VAE): algo más de detalle, unos 17 s más"><input type="radio" name="acabado" value="fino"><span>Fino · +17 s</span></label>
+        </div>
+        <p class="ayuda">Más pasos, más detalle (y más espera). Con la misma semilla y la misma descripción sale la misma imagen.</p>
+      </details>
+
+      <div class="encargo-pie">
+        <p class="error" id="error-encargo" role="alert"></p>
+        <button class="boton boton-principal boton-generar" type="submit" id="generar">
+          <span>Generar</span><span class="mono estimado" id="estimado"></span>
+        </button>
+      </div>
+    </form>
+
+    <section class="mesa" aria-label="Lienzo">
+      <div class="lienzo" id="lienzo">
+        <div class="lienzo-vacio" id="lienzo-vacio">
+          <p class="lienzo-titulo">El lienzo está vacío</p>
+          <p>Describe una imagen a la izquierda o prueba con una de estas:</p>
+          <div class="ideas" id="ideas"></div>
+        </div>
+        <figure class="lienzo-foto" id="lienzo-foto" hidden>
+          <div class="lienzo-marco" id="lienzo-marco">
+            <img id="lienzo-img" alt="">
+            <canvas id="pincel" hidden></canvas>
+            <div class="revelado" id="revelado" hidden>
+              <span class="revelado-fase" id="fase"></span>
+              <span class="revelado-pasos mono" id="fase-pasos"></span>
+              <span class="revelado-barra"><i id="fase-barra"></i></span>
+            </div>
+          </div>
+        </figure>
+        <div class="pincel-herr" id="pincel-herr" hidden>
+          <label>Pincel <input type="range" id="pincel-tam" min="8" max="120" value="40"></label>
+          <button type="button" class="boton boton-suave boton-mini" id="pincel-deshacer">Deshacer</button>
+          <button type="button" class="boton boton-suave boton-mini" id="pincel-limpiar">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="ficha" id="ficha" hidden>
+        <div class="ficha-texto">
+          <p class="ficha-desc" id="ficha-desc"></p>
+          <details class="ficha-prompt"><summary>Lo que ha leído el modelo</summary><p class="mono" id="ficha-prompt"></p></details>
+          <p class="ficha-datos mono" id="ficha-datos"></p>
+        </div>
+        <div class="acciones" id="acciones">
+          <a class="boton boton-suave" id="a-descargar" download>Descargar</a>
+          <button type="button" class="boton boton-suave" id="a-favorita" aria-pressed="false">☆ Favorita</button>
+          <button type="button" class="boton boton-suave" id="a-variar">Otra igual</button>
+          <button type="button" class="boton boton-suave" id="a-transformar">Transformar</button>
+          <button type="button" class="boton boton-suave" id="a-retocar">Retocar</button>
+          <button type="button" class="boton boton-suave" id="a-ampliar">Ampliar ×4</button>
+          <button type="button" class="boton boton-suave" id="a-reusar">Usar estos ajustes</button>
+          <button type="button" class="boton boton-suave boton-peligro" id="a-borrar">Borrar</button>
+        </div>
+      </div>
+
+      <div class="tira" aria-label="Últimas imágenes">
+        <div class="tira-cabeza">
+          <span class="etiqueta">Tira de contactos</span>
+          <span class="tira-cola mono" id="tira-cola"></span>
+        </div>
+        <ol class="tira-lista" id="tira"></ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Galería -->
+  <main class="vista vista-galeria" data-vista="galeria" hidden>
+    <div class="galeria-cabeza">
+      <h1>Galería <span class="mono total" id="gal-total"></span></h1>
+      <div class="galeria-herr">
+        <input type="search" id="gal-buscar" placeholder="Buscar en las descripciones">
+        <div class="segmentos" role="radiogroup">
+          <label><input type="radio" name="gal-filtro" value="todas" checked><span>Todas</span></label>
+          <label><input type="radio" name="gal-filtro" value="favoritas"><span>Favoritas</span></label>
+        </div>
+        <button type="button" class="boton boton-suave" id="gal-elegir">Seleccionar</button>
+      </div>
+    </div>
+    <div class="galeria-seleccion" id="gal-seleccion" hidden>
+      <span id="gal-n">0 elegidas</span>
+      <button type="button" class="boton boton-suave boton-peligro" id="gal-borrar">Borrar</button>
+      <button type="button" class="boton boton-suave" id="gal-cancelar">Cancelar</button>
+    </div>
+    <ol class="hoja" id="hoja"></ol>
+    <p class="galeria-vacia" id="gal-vacia" hidden>Aún no hay imágenes aquí.</p>
+    <button type="button" class="boton boton-suave galeria-mas" id="gal-mas" hidden>Cargar más</button>
+  </main>
+
+  <!-- Cuenta -->
+  <main class="vista vista-cuenta" data-vista="cuenta" hidden>
+    <h1>Tu cuenta</h1>
+    <section class="bloque">
+      <h2>Datos</h2>
+      <form id="f-nombre" class="formulario formulario-linea">
+        <label>Nombre<input name="nombre" maxlength="80" required></label>
+        <button class="boton boton-suave" type="submit">Guardar</button>
+      </form>
+      <p class="ayuda" id="cuenta-correo"></p>
+      <p class="ayuda mono" id="cuenta-uso"></p>
+    </section>
+    <section class="bloque">
+      <h2>Contraseña</h2>
+      <form id="f-contrasena" class="formulario">
+        <label>Contraseña actual<input name="actual" type="password" autocomplete="current-password" required></label>
+        <label>Contraseña nueva<input name="nueva" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="error" data-error></p>
+        <button class="boton boton-suave" type="submit">Cambiar contraseña</button>
+      </form>
+      <form id="f-rescate" class="formulario formulario-linea">
+        <label>Contraseña actual<input name="actual" type="password" autocomplete="current-password" required></label>
+        <button class="boton boton-suave" type="submit">Nueva clave de recuperación</button>
+        <p class="error" data-error></p>
+      </form>
+    </section>
+    <section class="bloque">
+      <h2>Tus imágenes</h2>
+      <p class="ayuda">Descarga todas tus imágenes en PNG, con un archivo con sus descripciones y ajustes.</p>
+      <a class="boton boton-suave" href="/api/exportar" download>Descargar todo (ZIP)</a>
+    </section>
+    <section class="bloque">
+      <h2>Salir o borrar</h2>
+      <button class="boton boton-suave" type="button" id="salir">Cerrar sesión</button>
+      <form id="f-borrar" class="formulario formulario-linea">
+        <label>Contraseña<input name="contrasena" type="password" autocomplete="current-password" required></label>
+        <button class="boton boton-suave boton-peligro" type="submit">Borrar mi cuenta y mis imágenes</button>
+        <p class="error" data-error></p>
+      </form>
+    </section>
+    <p class="pie"><a href="/normas.html">Normas de uso y privacidad</a></p>
+  </main>
+</div>
+
+<!-- Selector de la galería -->
+<dialog class="dialogo" id="elegir">
+  <div class="dialogo-cabeza"><h2>Elige una imagen</h2><button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button></div>
+  <ol class="hoja hoja-mini" id="elegir-hoja"></ol>
+</dialog>
+
+<!-- Clave de recuperación -->
+<dialog class="dialogo dialogo-estrecho" id="rescate">
+  <h2>Guarda tu clave de recuperación</h2>
+  <p>Si olvidas la contraseña, es la única forma de volver a entrar: tus imágenes están selladas y nadie más puede abrirlas. Solo se enseña esta vez.</p>
+  <p class="clave mono" id="rescate-clave"></p>
+  <div class="dialogo-pie">
+    <button class="boton boton-suave" type="button" id="rescate-copiar">Copiar</button>
+    <button class="boton boton-principal" type="button" data-cerrar>La he guardado</button>
+  </div>
+</dialog>
+
+<div class="avisos" id="avisos" aria-live="polite"></div>
+</body>
+</html>

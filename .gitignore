@@ -1,0 +1,6 @@
+__pycache__/
+datos/
+modelos/
+motor/src/
+motor/bin/
+*.tmp

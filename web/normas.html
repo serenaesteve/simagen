@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normas de uso y privacidad · simagen</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/simagen.css?v=1">
+</head>
+<body>
+<main class="pagina-suelta">
+  <a class="marca" href="/"><img src="/favicon.svg" alt="" width="28" height="28"><span>simagen</span></a>
+  <h1>Normas de uso y privacidad</h1>
+  <p class="fecha">Última revisión: 21 de diciembre de 2026</p>
+
+  <p>He hecho simagen para generar imágenes con modelos que funcionan en mi propio servidor, sin mandar nada a otras empresas. Es un servicio pequeño y compartido: todas las imágenes salen de la misma CPU, por turnos. Estas son las normas para que siga funcionando bien para todo el mundo.</p>
+
+  <h2>Lo que no se puede generar</h2>
+  <ul>
+    <li>Desnudos, contenido sexual o personas sexualizadas.</li>
+    <li>Nada que sugiera a menores en un contexto sexual o sugerente, de ninguna forma.</li>
+    <li>Violencia explícita o gore.</li>
+    <li>Imágenes de personas reales sin su permiso, ni montajes para hacerlas pasar por lo que no son. Si subes una foto para transformarla o retocarla, tiene que ser tuya o tener permiso de quien sale.</li>
+  </ul>
+  <p>Hay tres filtros: uno de palabras antes de empezar, el modelo de lenguaje que revisa cada descripción y un clasificador que mira cada imagen que se sube y cada imagen que sale. Lo que no pasa el filtro no se guarda. Ningún filtro es perfecto: si ves que algo se ha colado, no lo uses.</p>
+
+  <h2>Límites</h2>
+  <p>Cada cuenta puede encargar 60 imágenes al día (también cuentan los encargos que rechaza el filtro, pero no los que cancelas). La galería guarda hasta 2000 imágenes por cuenta.</p>
+
+  <h2>Tus datos</h2>
+  <ul>
+    <li><b>Qué guardo:</b> tu nombre, tu correo, la contraseña (solo su resumen, nunca la contraseña), tus imágenes con su descripción y sus ajustes, y cuántas imágenes encargas cada día.</li>
+    <li><b>Cómo lo guardo:</b> cada imagen y su descripción se sellan con la clave pública de tu cuenta (X25519 + AES-256-GCM). La clave privada solo se abre con tu contraseña o con tu clave de recuperación, así que ni yo puedo ver tus imágenes desde el servidor. Por eso, si pierdes la contraseña y la clave de recuperación, no hay forma de recuperarlas.</li>
+    <li><b>Qué no sale de aquí:</b> lo que escribes, lo que subes y lo que generas no se manda a ningún otro servicio. Los modelos (SD-Turbo y SDXL-Turbo con stable-diffusion.cpp, y qwen2.5 con Ollama) funcionan en este mismo servidor.</li>
+    <li><b>Mientras se genera:</b> la descripción y la imagen de partida están en la memoria del servidor solo lo que tarda tu turno. No se escriben en disco sin sellar.</li>
+    <li><b>Cookies:</b> solo la de la sesión, para saber que eres tú. No hay analítica ni publicidad.</li>
+    <li><b>Tus derechos:</b> desde «Tu cuenta» puedes descargar todas tus imágenes en un ZIP y borrar la cuenta. Al borrarla se eliminan tus datos y tus imágenes; las copias de seguridad de la base se renuevan en 14 días.</li>
+  </ul>
+
+  <h2>Los modelos</h2>
+  <p>SD-Turbo y SDXL-Turbo son de Stability AI y se usan con su licencia (Stability AI Community License). El ampliador es Real-ESRGAN (BSD-3) y el clasificador del filtro, un ViT publicado con licencia Apache-2.0. Las imágenes que generes son tuyas, dentro de lo que permiten esas licencias y estas normas.</p>
+
+  <p><a class="boton boton-suave" href="/">Volver a simagen</a></p>
+</main>
+</body>
+</html>
